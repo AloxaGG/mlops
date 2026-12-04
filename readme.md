@@ -66,6 +66,19 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000   # http://127.0.0
 Модель регистрируется в Model Registry как `LinReg`; если её holdout MAE лучше текущего чемпиона и baseline,
 ей назначается алиас `@champion`.
 
+## CI/CD
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) на каждый push и pull request в `main`:
+1. `ruff check .` — линтер;
+2. `pytest -v` — тесты контракта моделей, API (авторизация, валидация, коды ответов), логирования в SQLite,
+   дашборда, препроцессинга и обучения.
+
+Локально:
+```sh
+pip install pytest
+ruff check .
+pytest -v
+```
+
 ### Признаки
 Используемые данные включают следующие характеристики:
 * Площадь жилья
