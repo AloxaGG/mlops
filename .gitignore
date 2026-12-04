@@ -2,3 +2,5 @@
 *.log
 venv/
 .env
+data/
+features/
