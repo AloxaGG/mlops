@@ -40,10 +40,9 @@ API endpoint `POST http://127.0.0.1:5500/api/numbers` (заголовок `Autho
 и последние 100 запросов.
 
 ## Данные (DVC)
-Объявления о продаже квартир в Москве (вторичка, 1–3 комнаты) собираются с ЦИАН библиотекой `cianparser`:
-```sh
-python collect_data.py --rooms 1 2 3 --pages 5   # -> data/cian_<k>k_<дата>.csv
-```
+Объявления о продаже квартир в Москве (вторичка, 1–3 комнаты) выгружаются с [domclick.ru](https://domclick.ru)
+расширением Instant Data Scraper в `data/*.xlsx` (или `*.csv`).
+Библиотека `cianparser` не подошла: она не разбирает текущую вёрстку ЦИАН.
 Папка `data/` версионируется DVC (remote `myremote` — локальная папка `../dvcstore`):
 ```sh
 dvc add data        # обновить data.dvc после сбора

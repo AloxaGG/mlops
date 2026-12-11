@@ -50,7 +50,7 @@ FEATURE_COLS = [
     "last_floor",
 ]
 
-EXPERIMENT_NAME = "cian_price_regression"
+EXPERIMENT_NAME = "domclick_price_regression"
 REGISTERED_MODEL_NAME = "LinReg"
 CHAMPION_ALIAS = "champion"
 MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
