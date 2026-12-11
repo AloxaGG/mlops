@@ -1,4 +1,4 @@
-cianparser
+openpyxl
 pandas
 flask
 jupyter

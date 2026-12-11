@@ -31,6 +31,21 @@ API endpoint доступен  по ссылке `http://127.0.0.1:5000/api/numb
 Чтобы добавить новую модель, объявите функцию `def my_model(X): ...` в `service/predict.py`
 и зарегистрируйте её в словаре `MODELS` — после этого её можно выбрать через `-m` / `MODEL_NAME`.
 
+## Данные (DVC)
+Объявления о продаже квартир в Москве (вторичка, 1–3 комнаты) выгружаются с [domclick.ru](https://domclick.ru)
+расширением Instant Data Scraper в `data/*.xlsx` (или `*.csv`).
+Библиотека `cianparser` не подошла: она не разбирает текущую вёрстку ЦИАН.
+Папка `data/` версионируется DVC (remote `myremote` — локальная папка `../dvcstore`):
+```sh
+dvc add data        # обновить data.dvc после сбора
+dvc push            # выгрузить данные в remote
+dvc pull            # получить данные на другой машине
+```
+Подготовка признаков (дубли по id объявления удаляются):
+```sh
+python preprocess.py   # -> features/raw_features.csv, features/train_features.csv
+```
+
 ### Признаки
 Используемые данные включают следующие характеристики:
 * Площадь жилья
