@@ -147,7 +147,7 @@ def test_preprocess_features():
 def test_extract_id_from_url():
     import preprocess
 
-    assert preprocess.extract_id_from_url("https://www.cian.ru/sale/flat/312345678/") == "312345678"
+    assert preprocess.extract_id_from_url("https://domclick.ru/card/sale__flat__2081417569") == "2081417569"
     assert preprocess.extract_id_from_url(None) is None
 
 
