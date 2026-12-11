@@ -32,10 +32,9 @@ API endpoint доступен  по ссылке `http://127.0.0.1:5000/api/numb
 и зарегистрируйте её в словаре `MODELS` — после этого её можно выбрать через `-m` / `MODEL_NAME`.
 
 ## Данные (DVC)
-Объявления о продаже квартир в Москве (вторичка, 1–3 комнаты) собираются с ЦИАН библиотекой `cianparser`:
-```sh
-python collect_data.py --rooms 1 2 3 --pages 5   # -> data/cian_<k>k_<дата>.csv
-```
+Объявления о продаже квартир в Москве (вторичка, 1–3 комнаты) выгружаются с [domclick.ru](https://domclick.ru)
+расширением Instant Data Scraper в `data/*.xlsx` (или `*.csv`).
+Библиотека `cianparser` не подошла: она не разбирает текущую вёрстку ЦИАН.
 Папка `data/` версионируется DVC (remote `myremote` — локальная папка `../dvcstore`):
 ```sh
 dvc add data        # обновить data.dvc после сбора
