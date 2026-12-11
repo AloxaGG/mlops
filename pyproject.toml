@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+exclude = ["venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]  # синтаксис, неиспользуемые импорты/переменные, баг-паттерны
+ignore = ["E402"]              # импорты после dotenv / dictConfig в service/app.py
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
