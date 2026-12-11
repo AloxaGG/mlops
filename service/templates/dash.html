@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="30">
+    <title>Мониторинг предсказаний</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; color: #222; }
+        .cards { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+        .card { border: 1px solid #ddd; border-radius: 6px; padding: 12px 16px; min-width: 150px; }
+        .card .label { font-size: 12px; color: #666; }
+        .card .value { font-size: 22px; font-weight: bold; margin-top: 4px; }
+        .warn { color: #b00020; }
+        table { border-collapse: collapse; width: 100%; font-size: 13px; }
+        th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+        th { background: #f4f4f4; }
+        tr.error td { background: #fff0f0; }
+        .muted { color: #888; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h2>Мониторинг предсказаний</h2>
+    <p class="muted">
+        Активная модель: <b>{{ active_model }}</b> · база: {{ db_path }} · обновление каждые 30 с ·
+        <a href="/">форма</a>
+    </p>
+
+    <div class="cards">
+        <div class="card"><div class="label">Всего запросов</div><div class="value">{{ stats.total }}</div></div>
+        <div class="card"><div class="label">Успешных</div><div class="value">{{ stats.ok_count }}</div></div>
+        <div class="card">
+            <div class="label">Error rate</div>
+            <div class="value {% if stats.error_rate > 0.1 %}warn{% endif %}">{{ "%.1f"|format(stats.error_rate * 100) }}%</div>
+        </div>
+        <div class="card"><div class="label">Средняя цена</div><div class="value">{{ "{:,.0f}".format(stats.avg_price).replace(",", " ") }} ₽</div></div>
+        <div class="card"><div class="label">Latency p50 / p95</div><div class="value">{{ "%.1f"|format(stats.latency_p50) }} / {{ "%.1f"|format(stats.latency_p95) }} мс</div></div>
+    </div>
+
+    <h3>Дрифт входных данных</h3>
+    {% if stats.train %}
+    <table style="width: auto">
+        <tr><th>Признак</th><th>Среднее в train</th><th>Среднее в запросах</th><th>Отклонение</th></tr>
+        {% for key, name in [("area", "Площадь, м²"), ("rooms", "Комнат")] %}
+        {% set req = stats["req_" + key] %}
+        {% set ref = stats.train[key] %}
+        <tr>
+            <td>{{ name }}</td>
+            <td>{{ "%.1f"|format(ref) }}</td>
+            <td>{% if req is not none %}{{ "%.1f"|format(req) }}{% else %}—{% endif %}</td>
+            <td>
+                {% if req is not none %}
+                {% set diff = (req - ref) / ref * 100 %}
+                <span class="{% if diff|abs > 25 %}warn{% endif %}">{{ "%+.0f"|format(diff) }}%</span>
+                {% else %}—{% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    <p class="muted">Отклонение больше 25% подсвечивается: модель работает не на тех данных, на которых обучалась.</p>
+    {% else %}
+    <p class="muted">Нет features/train_features.csv — запустите preprocess.py, чтобы сравнивать запросы с обучающей выборкой.</p>
+    {% endif %}
+
+    <h3>Последние запросы</h3>
+    <table>
+        <tr>
+            <th>#</th><th>Время</th><th>Модель</th><th>Статус</th>
+            <th>Площадь</th><th>Комнат</th><th>Этаж</th><th>Предсказание, ₽</th><th>мс</th><th>Ошибка</th>
+        </tr>
+        {% for r in records %}
+        <tr class="{{ r.status }}">
+            <td>{{ r.id }}</td>
+            <td>{{ r.timestamp }}</td>
+            <td>{{ r.model }}</td>
+            <td>{{ r.status }}</td>
+            <td>{{ r.raw_input.get("area", "") }}</td>
+            <td>{{ r.raw_input.get("rooms", "") }}</td>
+            <td>{{ r.raw_input.get("floor", "") }}/{{ r.raw_input.get("total_floors", "") }}</td>
+            <td>{% if r.prediction is not none %}{{ "{:,}".format(r.prediction).replace(",", " ") }}{% endif %}</td>
+            <td>{% if r.latency_ms is not none %}{{ "%.1f"|format(r.latency_ms) }}{% endif %}</td>
+            <td>{{ r.error or "" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="muted">Пока нет запросов</td></tr>
+        {% endfor %}
+    </table>
+</body>
+</html>

@@ -19,17 +19,25 @@ venv/Scripts/activate
 pip install -r requirements.txt
 ```
 
-4. Запустите сервис (модель по умолчанию берётся из `MODEL_NAME` в `.env`)
+3. Запустите сервис (модель по умолчанию берётся из `MODEL_NAME` в `.env`, по умолчанию `mlflow_champion`)
 ```sh
 python service/app.py
 # или с явным указанием модели из service/predict.py
 python service/app.py -m baseline_const
 ```
-Веб приложение доступно по ссылке `http://127.0.0.1:5000`
-API endpoint доступен  по ссылке `http://127.0.0.1:5000/api/numbers`
+Веб приложение доступно по ссылке `http://127.0.0.1:5500`
+API endpoint `POST http://127.0.0.1:5500/api/numbers` (заголовок `Authorization: Bearer <APP_TOKEN>`)
+Дашборд мониторинга `http://127.0.0.1:5500/dashboard`
 
-Чтобы добавить новую модель, объявите функцию `def my_model(X): ...` в `service/predict.py`
+Модель `mlflow_champion` загружается из MLflow Model Registry: `models:/LinReg@champion` (см. «Обучение и трекинг»).
+Чтобы добавить новую модель, объявите функцию-загрузчик, возвращающую `predictor(X)`, в `service/predict.py`
 и зарегистрируйте её в словаре `MODELS` — после этого её можно выбрать через `-m` / `MODEL_NAME`.
+
+## Мониторинг
+Каждый запрос к API (вход, признаки, предсказание, время ответа, ошибка) пишется в SQLite `service/predictions.db`.
+Страница `/dashboard` показывает число запросов, error rate, среднюю цену, latency p50/p95,
+дрифт входных данных (средние площадь и число комнат в запросах против `features/train_features.csv`)
+и последние 100 запросов.
 
 ## Данные (DVC)
 Объявления о продаже квартир в Москве (вторичка, 1–3 комнаты) выгружаются с [domclick.ru](https://domclick.ru)
