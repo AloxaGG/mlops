@@ -128,13 +128,18 @@ def dvc_data_hash(dvc_file: str = "data.dvc") -> str:
 
 
 # ----------------------------- Champion -----------------------------
-def champion_mae(client: MlflowClient) -> float | None:
-    """Holdout MAE текущей champion-модели (None, если её нет)."""
+def champion_mae(client: MlflowClient, X_test: pd.DataFrame, y_test: pd.Series) -> float | None:
+    """MAE текущей champion-модели на ТОЙ ЖЕ holdout-выборке, что и у новой модели.
+
+    Метрика из старого запуска не годится: она посчитана на другом test-наборе
+    (например, на прошлой версии данных), и сравнение было бы нечестным.
+    """
     try:
-        mv = client.get_model_version_by_alias(REGISTERED_MODEL_NAME, CHAMPION_ALIAS)
+        client.get_model_version_by_alias(REGISTERED_MODEL_NAME, CHAMPION_ALIAS)
     except MlflowException:
         return None
-    return client.get_run(mv.run_id).data.metrics.get("test_mae")
+    champion = mlflow.pyfunc.load_model(f"models:/{REGISTERED_MODEL_NAME}@{CHAMPION_ALIAS}")
+    return float(mean_absolute_error(y_test, champion.predict(X_test)))
 
 
 # ----------------------------- Обучение -----------------------------
@@ -188,6 +193,13 @@ def train(params: dict):
         print("test:    ", test_metrics)
         print("baseline:", baseline_metrics)
 
+        # Текущий champion, переоценённый на этой же holdout-выборке (до регистрации новой версии)
+        client = MlflowClient()
+        best_mae = champion_mae(client, X_test, y_test)
+        if best_mae is not None:
+            mlflow.log_metric("champion_test_mae", best_mae)
+            print(f"champion on this test: MAE {best_mae:,.0f}")
+
         fitted_pipe = model.regressor_ if params["log_target"] else model
         reg = fitted_pipe.named_steps["regressor"]
         mlflow.log_dict(dict(zip(FEATURE_COLS, map(float, reg.coef_), strict=True)), "coefficients.json")
@@ -210,8 +222,6 @@ def train(params: dict):
         version = model_info.registered_model_version
 
         # Назначаем champion, только если модель лучше текущего чемпиона и baseline
-        client = MlflowClient()
-        best_mae = champion_mae(client)
         is_better = test_metrics["mae"] < baseline_metrics["mae"] and (
             best_mae is None or test_metrics["mae"] < best_mae
         )
@@ -221,7 +231,8 @@ def train(params: dict):
             print(f"\n{REGISTERED_MODEL_NAME} v{version} -> @{CHAMPION_ALIAS} (test MAE {test_metrics['mae']:,.0f})")
         else:
             print(f"\n{REGISTERED_MODEL_NAME} v{version} зарегистрирована, champion не изменён "
-                  f"(MAE {test_metrics['mae']:,.0f}, champion {best_mae}, "
+                  f"(MAE {test_metrics['mae']:,.0f}, "
+                  f"champion {'нет' if best_mae is None else f'{best_mae:,.0f}'}, "
                   f"baseline {baseline_metrics['mae']:,.0f})")
         print(f"MLflow run_id: {run.info.run_id}")
 
