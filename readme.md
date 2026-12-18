@@ -49,6 +49,21 @@ dvc add data        # обновить data.dvc после сбора
 dvc push            # выгрузить данные в remote
 dvc pull            # получить данные на другой машине
 ```
+Версии данных (каждая — коммит с новым `data.dvc`):
+
+| Версия | Коммит | Файлы |
+| --- | --- | --- |
+| v1 | `add domclick data under dvc` | `domclick.xlsx` + её дубль `domclick.csv` |
+| v2 | `data v2: drop duplicate csv export` | `domclick.xlsx` (886 строк) |
+| v3 | `data v3: add course datasets from the seminar folder` | + 5 наборов курса `domclick_course_*.xlsx` (120 строк) |
+
+Переключиться на старую версию и вернуться:
+```sh
+git checkout <коммит> -- data.dvc
+dvc checkout        # берёт файлы из кэша; если их там нет — dvc pull
+git checkout HEAD -- data.dvc
+dvc checkout
+```
 Подготовка признаков (дубли по id объявления удаляются):
 ```sh
 python preprocess.py   # -> features/raw_features.csv, features/train_features.csv
