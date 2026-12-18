@@ -77,7 +77,7 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000   # http://127.0.0
 ```
 Каждый запуск логирует параметры, метрики (train, 5-fold CV, holdout, константный baseline: MAE, MAPE, RMSE, R²),
 коэффициенты, предсказания на holdout, хэш git-коммита и md5 данных из `data.dvc`.
-Модель регистрируется в Model Registry как `LinReg`; если её holdout MAE лучше текущего чемпиона и baseline,
+Модель регистрируется в Model Registry как `LinReg`; если её holdout MAE лучше baseline и текущего чемпиона (чемпион заново оценивается на той же holdout-выборке),
 ей назначается алиас `@champion`.
 
 ## CI/CD
