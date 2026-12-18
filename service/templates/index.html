@@ -38,6 +38,24 @@
         button:hover {
             background-color: #0056b3;
         }
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        #answer {
+            white-space: pre-wrap;
+            margin-top: 10px;
+        }
+
+        #sources {
+            font-size: 13px;
+            color: #555;
+        }
     </style>
 </head>
 <body>
@@ -53,6 +71,12 @@
         </form>
         <div id="response"></div>
         <p><a href="/dashboard">Мониторинг предсказаний</a></p>
+
+        <h2>Подбор квартиры по описанию</h2>
+        <textarea id="question" rows="3" placeholder="Например: двушка рядом с метро с ремонтом до 20 млн"></textarea>
+        <button type="button" id="askBtn" onclick="askChat()">Спросить</button>
+        <div id="answer"></div>
+        <ol id="sources"></ol>
     </div>
 
     <script>
@@ -98,6 +122,41 @@
                 console.error('Ошибка:', error);
                 document.getElementById('response').innerText = 'Произошла ошибка при отправке данных';
             });
+        }
+
+        function askChat() {
+            const question = document.getElementById('question').value.trim();
+            const token = document.getElementById('token').value;
+            const answer = document.getElementById('answer');
+            const sources = document.getElementById('sources');
+            const btn = document.getElementById('askBtn');
+            if (!question) { answer.innerText = 'Введите вопрос'; return; }
+            answer.innerText = 'Ищу подходящие объявления и спрашиваю модель...';
+            sources.innerHTML = '';
+            btn.disabled = true;
+
+            fetch('/api/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`},
+                body: JSON.stringify({question: question})
+            })
+            .then(response => response.status === 401
+                ? {status: 'error', data: 'Неверный токен'}
+                : response.json())
+            .then(data => {
+                if (data.status !== 'success') { answer.innerText = data.data; return; }
+                answer.innerText = data.data.answer;
+                for (const s of data.data.sources) {
+                    const li = document.createElement('li');
+                    const a = document.createElement('a');
+                    a.href = s.url; a.target = '_blank';
+                    a.innerText = `${s.rooms === 0 ? 'студия' : s.rooms + '-комн.'}, ${s.area} м², ${(s.price / 1e6).toFixed(1)} млн ₽` + (s.metro ? `, м. ${s.metro}` : '');
+                    li.appendChild(a);
+                    sources.appendChild(li);
+                }
+            })
+            .catch(() => { answer.innerText = 'Произошла ошибка при отправке вопроса'; })
+            .finally(() => { btn.disabled = false; });
         }
     </script>
 </body>
