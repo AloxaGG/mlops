@@ -93,6 +93,28 @@ ruff check .
 pytest -v
 ```
 
+## RAG-чат (Haystack + Ollama)
+На главной странице есть чат «Подбор квартиры по описанию»: вопрос пользователя векторизуется,
+в векторной базе находятся top-K похожих объявлений, и LLM отвечает, опираясь только на них.
+
+1. Сервер Ollama с моделями (адрес задаётся в `.env`, переменная `OLLAMA_URL`):
+```sh
+ollama pull nomic-embed-text   # эмбеддинги
+ollama pull qwen2.5:3b         # LLM для ответов
+```
+2. Векторная база описаний объявлений из `data/*.xlsx`:
+```sh
+python extract_descriptions.py            # -> features/listings_store.json
+python extract_descriptions.py --limit 50 # быстрый прогон на части объявлений
+```
+3. Запустите сервис и задайте вопрос в чате или через API:
+`POST /api/chat` с телом `{"question": "..."}` и заголовком `Authorization: Bearer <APP_TOKEN>`.
+
+Пайплайн Haystack (`service/rag_chat.py`): `OllamaTextEmbedder` → `InMemoryEmbeddingRetriever` (top-K, косинусное
+сходство) → `ChatPromptBuilder` → `OllamaChatGenerator`. Вопросы, ответы, найденные объявления и время ответа
+пишутся в SQLite (`chat_logs`) и показываются на `/dashboard`. Настройки: `OLLAMA_URL`, `OLLAMA_EMBED_MODEL`,
+`OLLAMA_LLM_MODEL`, `RAG_TOP_K`, `RAG_STORE_PATH`.
+
 ### Признаки
 Используемые данные включают следующие характеристики:
 * Площадь жилья

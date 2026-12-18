@@ -85,5 +85,31 @@
         <tr><td colspan="10" class="muted">Пока нет запросов</td></tr>
         {% endfor %}
     </table>
+
+    <h3>RAG-чат</h3>
+    <div class="cards">
+        <div class="card"><div class="label">Вопросов</div><div class="value">{{ chat_stats.total }}</div></div>
+        <div class="card">
+            <div class="label">Error rate</div>
+            <div class="value {% if chat_stats.error_rate > 0.1 %}warn{% endif %}">{{ "%.1f"|format(chat_stats.error_rate * 100) }}%</div>
+        </div>
+        <div class="card"><div class="label">Ответ p50 / p95</div><div class="value">{{ "%.1f"|format(chat_stats.latency_p50 / 1000) }} / {{ "%.1f"|format(chat_stats.latency_p95 / 1000) }} с</div></div>
+    </div>
+    <table>
+        <tr><th>#</th><th>Время</th><th>Статус</th><th>Вопрос</th><th>Найденные объявления (сходство)</th><th>с</th><th>Ответ / ошибка</th></tr>
+        {% for r in chat_records %}
+        <tr class="{{ r.status }}">
+            <td>{{ r.id }}</td>
+            <td>{{ r.timestamp }}</td>
+            <td>{{ r.status }}</td>
+            <td>{{ r.question }}</td>
+            <td>{% for s in r.sources %}<a href="{{ s.url }}" target="_blank">[{{ s.n }}]</a> {{ s.score }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+            <td>{% if r.latency_ms is not none %}{{ "%.1f"|format(r.latency_ms / 1000) }}{% endif %}</td>
+            <td>{{ (r.answer or r.error or "")[:200] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="muted">Пока нет вопросов</td></tr>
+        {% endfor %}
+    </table>
 </body>
 </html>
